@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Phish Siren - Spam Detector</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #121212;
+      color: #fff;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #e6e6e6;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 20px auto;
+      background: #1e1e1e;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      margin-bottom: 15px;
+      padding: 12px;
+      border-left: 6px solid;
+      background: #2c2c2c;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .spam {
+      border-color: red;
+      color: red;
+    }
+
+    .not-spam {
+      border-color: #00ff00;
+      color: #00ff00;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 99;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background-color: #1f1f1f;
+      padding: 30px;
+      border-radius: 15px;
+      max-width: 500px;
+      box-shadow: 0 0 20px red;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .modal-content.spam-shake {
+      animation: shake 0.6s ease;
+    }
+
+    .close-btn {
+      background-color: #ff4444;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin-top: 20px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: red;
+      color: white;
+      padding: 15px 20px;
+      border-radius: 10px;
+      font-weight: bold;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Spam Detection Results</h1>
+  <div class="container">
+    <ul>
+      {% for text, prediction in results %}
+        <li class="{{ 'spam' if prediction == 'Spam' else 'not-spam' }}" onclick="handleEmailClick('{{ prediction }}', `{{ text | escape }}`)">
+          <strong>{{ prediction }}</strong>: Click to read
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Audio Alert -->
+  <audio id="alertSound" src="{{ url_for('static', filename='alert.mp3') }}" loop></audio>
+
+  <!-- Modal -->
+  <div id="emailModal" class="modal">
+    <div id="modalContent" class="modal-content">
+      <p id="emailMessage"></p>
+      <button class="close-btn" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">⚠️ Spam Detected!</div>
+
+  <script>
+    const alertSound = document.getElementById('alertSound');
+    const modal = document.getElementById('emailModal');
+    const modalContent = document.getElementById('modalContent');
+    const emailMessage = document.getElementById('emailMessage');
+    const toast = document.getElementById('toast');
+
+    function handleEmailClick(prediction, message) {
+      emailMessage.innerText = message;
+      modal.style.display = 'flex';
+
+      if (prediction === 'Spam') {
+        alertSound.currentTime = 0;
+        alertSound.play().catch(() => {});
+        modalContent.classList.add('spam-shake');
+        showToast();
+      } else {
+        alertSound.pause();
+        alertSound.currentTime = 0;
+        modalContent.classList.remove('spam-shake');
+        hideToast();
+      }
+    }
+
+    function closeModal() {
+      modal.style.display = 'none';
+      alertSound.pause();
+      alertSound.currentTime = 0;
+      modalContent.classList.remove('spam-shake');
+      hideToast();
+    }
+
+    function showToast() {
+      toast.style.display = 'block';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 4000);
+    }
+
+    function hideToast() {
+      toast.style.display = 'none';
+    }
+
+    // Close modal when clicking outside it
+    window.onclick = function (event) {
+      if (event.target === modal) {
+        closeModal();
+      }
+    };
+  </script>
+</body>
+</html>
